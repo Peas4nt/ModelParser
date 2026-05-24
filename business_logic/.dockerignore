@@ -1,0 +1,14 @@
+# Node
+node_modules/
+npm-debug.log*
+pnpm-debug.log*
+
+# Env
+.env
+
+# Downloads (mounted as Docker volume)
+downloads/
+
+# Dev artifacts
+*.log
+.DS_Store

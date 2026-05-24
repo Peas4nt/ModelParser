@@ -1,0 +1,34 @@
+{
+  "name": "modelparser",
+  "version": "1.0.0",
+  "description": "API service for ModelParser",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start":          "node --env-file=../.env index.js",
+    "dev":            "node --env-file=../.env --watch index.js",
+    "migrate:up":     "sequelize-cli db:migrate",
+    "migrate:down":   "sequelize-cli db:migrate:undo",
+    "migrate:reset":  "sequelize-cli db:migrate:undo:all && sequelize-cli db:migrate",
+    "migrate:create": "sequelize-cli migration:generate --name",
+    "test":           "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.5.2",
+    "file-saver": "^2.0.5",
+    "helmet": "^8.1.0",
+    "jszip": "^3.10.1",
+    "pg": "^8.21.0",
+    "puppeteer": "^25.0.4",
+    "sequelize": "^6.37.8",
+    "sequelize-cli": "^6.6.5",
+    "uuid": "^14.0.0"
+  }
+}

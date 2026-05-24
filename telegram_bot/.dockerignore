@@ -1,0 +1,11 @@
+# Node
+node_modules/
+npm-debug.log*
+pnpm-debug.log*
+
+# Env
+.env
+
+# Dev artifacts
+*.log
+.DS_Store

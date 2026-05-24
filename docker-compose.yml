@@ -1,0 +1,112 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose.yml
+#
+# Services:
+#   postgres  — shared database (sb_* and tg_* tables)
+#   api       — business_logic Express server + Puppeteer scraper
+#   bot       — Telegram bot
+#
+# Before first run:
+#   1. cp .env.example .env   (or edit .env directly)
+#   2. Set BOT_TOKEN in .env
+#   3. docker compose up --build
+# ─────────────────────────────────────────────────────────────────────────────
+services:
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: modelparser_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       scrapper
+      POSTGRES_USER:     admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-admin}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - modelparser
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d scrapper"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ── Business Logic API (Express + Puppeteer) ─────────────────────────────────
+  api:
+    build:
+      context:    ./business_logic
+      dockerfile: Dockerfile
+    container_name: modelparser_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV:         production
+      PORT:             "3000"
+      # Database — point to the postgres service name
+      DB_HOST:          postgres
+      DB_PORT:          "5432"
+      DB_NAME:          scrapper
+      DB_USER:          admin
+      DB_PASSWORD:      ${DB_PASSWORD:-admin}
+      # Scraper
+      SCRAPER_HEADLESS: "true"
+      TARGET_HOSTNAME:  sketchfab.com
+      DOWNLOADS_DIR:    /app/downloads
+      # CORS: set to your front-end origin if needed, leave empty otherwise
+      ALLOWED_ORIGINS:  ""
+    volumes:
+      # Bind mount: save ZIPs directly to the host folder
+      - ./business_logic/downloads:/app/downloads
+    networks:
+      - modelparser
+    # Expose only internally — not mapped to host port by default.
+    # Uncomment the line below if you need to call the API from your host:
+    # ports:
+    #   - "3000:3000"
+
+  # ── Telegram Bot ─────────────────────────────────────────────────────────────
+  bot:
+    build:
+      context:    ./telegram_bot
+      dockerfile: Dockerfile
+    container_name: modelparser_bot
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      NODE_ENV:          production
+      # Telegram — must be set in root .env
+      BOT_TOKEN:         ${BOT_TOKEN}
+      # Business Logic API — use service name, not localhost
+      API_BASE_URL:      http://api:3000
+      # Database — same DB, different tables (tg_* prefix)
+      DB_HOST:           postgres
+      DB_PORT:           "5432"
+      DB_NAME:           scrapper
+      DB_USER:           admin
+      DB_PASSWORD:       ${DB_PASSWORD:-admin}
+      # Shared downloads volume — same mount path as api service
+      DOWNLOADS_DIR:     /app/downloads
+      POLL_INTERVAL_MS:  "7000"
+    volumes:
+      - ./business_logic/downloads:/app/downloads
+    networks:
+      - modelparser
+
+# ─── Named volumes ────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    name: modelparser_postgres_data
+
+# ─── Network ──────────────────────────────────────────────────────────────────
+networks:
+  modelparser:
+    name:   modelparser_network
+    driver: bridge

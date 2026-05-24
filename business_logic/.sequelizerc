@@ -1,0 +1,11 @@
+// .sequelizerc — sequelize-cli folder configuration
+// This file has no extension so Node.js treats it as CJS regardless of
+// "type": "module" in package.json. sequelize-cli requires() it safely.
+const path = require('path');
+
+module.exports = {
+    config:            path.resolve('database', 'config.cjs'),
+    'models-path':     path.resolve('database', 'models'),
+    'migrations-path': path.resolve('database', 'migrations'),
+    'seeders-path':    path.resolve('database', 'seeders'),
+};
